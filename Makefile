@@ -1,4 +1,4 @@
-.PHONY: build test race vet cross-check format lint
+.PHONY: build test race vet cross-check format lint mlx-check
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
@@ -30,6 +30,9 @@ format:
 lint:
 	CGO_ENABLED=$(HOST_CGO) $(GO) vet ./...
 	$(GOLANGCI_LINT) run ./...
+
+mlx-check:
+	cd sidecars/mlx && uv run ruff check . && uv run ruff format --check . && uv run pytest -q
 
 # darwin needs CGO for screenshot's CoreGraphics capture, so the darwin
 # target must be built on a macOS host with a C compiler; the windows and
