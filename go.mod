@@ -2,10 +2,12 @@ module github.com/servusdei2018/parasail
 
 go 1.27.4
 
-require github.com/kbinani/screenshot v0.0.0-20250624051815-089614a94018
+require (
+	github.com/aiwaki/makc v0.4.0
+	github.com/kbinani/screenshot v0.0.0-20250624051815-089614a94018
+)
 
 require (
-	github.com/aiwaki/makc v0.4.0 // indirect
 	github.com/ebitengine/purego v0.10.0 // indirect
 	github.com/gen2brain/shm v0.1.0 // indirect
 	github.com/godbus/dbus/v5 v5.2.2 // indirect
