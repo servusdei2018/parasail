@@ -138,8 +138,29 @@ func TestPlannerRequestShape(t *testing.T) {
 	if !ok {
 		t.Fatalf("schema missing: %v", schema)
 	}
-	if _, hasOneOf := actionSchema["oneOf"]; !hasOneOf {
-		t.Fatalf("schema has no oneOf: %v", actionSchema)
+	if _, hasOneOf := actionSchema["oneOf"]; hasOneOf {
+		t.Fatalf("schema must stay flat for llguidance: %v", actionSchema)
+	}
+	props, ok := actionSchema["properties"].(map[string]any)
+	if !ok {
+		t.Fatalf("schema properties missing: %v", actionSchema)
+	}
+	actionProp, ok := props["action"].(map[string]any)
+	if !ok {
+		t.Fatalf("schema action property missing: %v", props)
+	}
+	enum, ok := actionProp["enum"].([]any)
+	if !ok {
+		t.Fatalf("schema action enum missing: %v", actionProp)
+	}
+	foundClick := false
+	for _, value := range enum {
+		if value == "click" {
+			foundClick = true
+		}
+	}
+	if !foundClick {
+		t.Fatalf("action enum missing click: %v", actionSchema)
 	}
 	msgs, ok := req["messages"].([]any)
 	if !ok || len(msgs) != 2 {

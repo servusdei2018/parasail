@@ -382,58 +382,29 @@ func (a *Action) validateWait() error {
 	return nil
 }
 
-// actionJSONSchema is the guided-decoding schema for planner output:
-// one object per action kind with additionalProperties disabled.
-// Optional fields are nullable so guided decoders may emit them as
-// null; the Go validator remains authoritative.
+// actionJSONSchema is the guided-decoding schema for planner output.
+// It is intentionally flat: the oneOf-per-action form is rejected as
+// unsatisfiable by llguidance, MLX's guided-decoding engine. Optional
+// fields are nullable so guided decoders may emit them as null; the Go
+// validator remains authoritative for per-action field rules.
 const actionJSONSchema = `{
   "type": "object",
   "additionalProperties": false,
   "required": ["action"],
-  "properties": {"action": {"type": "string"}},
-  "oneOf": [
-    {"type": "object", "additionalProperties": false,
-     "required": ["action", "target", "button", "double"],
-     "properties": {
-       "action": {"const": "click"},
-       "target": {"type": "string", "minLength": 1},
-       "button": {"type": ["string", "null"], "enum": ["left", "right", "middle", null]},
-       "double": {"type": ["boolean", "null"]}}},
-    {"type": "object", "additionalProperties": false,
-     "required": ["action", "target", "text", "submit"],
-     "properties": {
-       "action": {"const": "type"},
-       "target": {"type": ["string", "null"], "minLength": 1},
-       "text": {"type": "string"},
-       "submit": {"type": ["boolean", "null"]}}},
-    {"type": "object", "additionalProperties": false,
-     "required": ["action", "keys"],
-     "properties": {
-       "action": {"const": "hotkey"},
-       "keys": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}}},
-    {"type": "object", "additionalProperties": false,
-     "required": ["action", "target", "dx", "dy"],
-     "properties": {
-       "action": {"const": "scroll"},
-       "target": {"type": ["string", "null"], "minLength": 1},
-       "dx": {"type": "integer"},
-       "dy": {"type": "integer"}}},
-    {"type": "object", "additionalProperties": false,
-     "required": ["action", "seconds"],
-     "properties": {
-       "action": {"const": "wait"},
-       "seconds": {"type": "number", "exclusiveMinimum": 0, "maximum": 60}}},
-    {"type": "object", "additionalProperties": false,
-     "required": ["action", "summary"],
-     "properties": {
-       "action": {"const": "done"},
-       "summary": {"type": ["string", "null"]}}},
-    {"type": "object", "additionalProperties": false,
-     "required": ["action", "question"],
-     "properties": {
-       "action": {"const": "ask_user"},
-       "question": {"type": "string", "minLength": 1}}}
-  ]
+  "properties": {
+    "action": {"type": "string", "enum": ["click", "type", "hotkey", "scroll", "wait", "done", "ask_user"]},
+    "target": {"type": ["string", "null"], "minLength": 1},
+    "button": {"type": ["string", "null"], "enum": ["left", "right", "middle", null]},
+    "double": {"type": ["boolean", "null"]},
+    "text": {"type": "string"},
+    "submit": {"type": ["boolean", "null"]},
+    "keys": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "dx": {"type": "integer"},
+    "dy": {"type": "integer"},
+    "seconds": {"type": "number"},
+    "summary": {"type": ["string", "null"]},
+    "question": {"type": "string", "minLength": 1}
+  }
 }`
 
 // Usage reports token counts from a planner completion.

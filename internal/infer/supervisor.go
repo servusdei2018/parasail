@@ -49,8 +49,10 @@ const (
 const defaultPollInterval = 200 * time.Millisecond
 
 // defaultHealthTimeout bounds one URL wait during Supervisor.Start
-// when no timeout option is supplied.
-const defaultHealthTimeout = 30 * time.Second
+// when no timeout option is supplied. It is generous because a
+// sidecar may still be downloading or loading its models while it
+// reports health status "loading".
+const defaultHealthTimeout = 5 * time.Minute
 
 // ResolveBackend maps a requested backend to a concrete backend.
 // BackendAuto resolves darwin to MLX and windows or linux to
@@ -238,14 +240,25 @@ type processHandle interface {
 // execProcess adapts an *exec.Cmd to processHandle.
 type execProcess struct {
 	cmd *exec.Cmd
+	// pgid is the child process group when the platform starts
+	// each child in its own group (unix); zero disables group kill.
+	pgid int
 }
 
-// Kill terminates the process when it is still running.
+// Kill terminates the process when it is still running. A process
+// group is killed as a whole so grandchildren launched through a
+// wrapper such as `uv run` do not outlive Stop.
 func (p *execProcess) Kill() error {
 	if p == nil || p.cmd == nil || p.cmd.Process == nil {
 		return nil
 	}
 	if p.cmd.ProcessState != nil {
+		return nil
+	}
+	if p.pgid > 0 {
+		if err := killProcessGroup(p.pgid); err != nil {
+			return fmt.Errorf("supervisor: kill process group: %w", err)
+		}
 		return nil
 	}
 	if err := p.cmd.Process.Kill(); err != nil {
@@ -323,7 +336,7 @@ func WithSupervisorHTTPClient(client *http.Client) SupervisorOption {
 
 // NewSupervisor returns a Supervisor that launches processes with
 // os/exec. The default poll interval is 200ms and the default
-// per-URL health timeout during Start is 30s.
+// per-URL health timeout during Start is 5m.
 func NewSupervisor(opts ...SupervisorOption) *Supervisor {
 	supervisor := &Supervisor{
 		startProcess:  defaultStartProcess,
@@ -346,13 +359,18 @@ func defaultStartProcess(ctx context.Context, spec ProcessSpec) (processHandle, 
 	//nolint:gosec // launching the caller-supplied ProcessSpec is the supervisor's purpose.
 	cmd := exec.CommandContext(ctx, spec.Command, spec.Args...)
 	cmd.Dir = spec.Dir
+	cmd.SysProcAttr = newProcessGroupAttr()
 	if len(spec.Env) > 0 {
 		cmd.Env = append(os.Environ(), spec.Env...)
 	}
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("supervisor: start %s: %w", spec.Name, err)
 	}
-	return &execProcess{cmd: cmd}, nil
+	pgid := 0
+	if cmd.SysProcAttr != nil && cmd.Process != nil {
+		pgid = cmd.Process.Pid
+	}
+	return &execProcess{cmd: cmd, pgid: pgid}, nil
 }
 
 // Health fetches GET /health from baseURL, which may or may not

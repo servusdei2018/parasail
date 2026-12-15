@@ -15,6 +15,15 @@ import (
 	"time"
 )
 
+func TestSupervisorDefaultHealthTimeout(t *testing.T) {
+	if defaultHealthTimeout < 5*time.Minute {
+		t.Fatalf("defaultHealthTimeout = %v, want at least 5m for first model load", defaultHealthTimeout)
+	}
+	if got := NewSupervisor().healthTimeout; got != defaultHealthTimeout {
+		t.Fatalf("NewSupervisor healthTimeout = %v, want %v", got, defaultHealthTimeout)
+	}
+}
+
 func TestResolveBackend(t *testing.T) {
 	cases := []struct {
 		name      string
