@@ -1,0 +1,157 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    - asciicheck
+    - bodyclose
+    - canonicalheader
+    - copyloopvar
+    - depguard
+    - dogsled
+    - durationcheck
+    - err113
+    - errcheck
+    - errname
+    - exhaustive
+    - forcetypeassert
+    - gochecknoinits
+    - gocognit
+    - goconst
+    - gocritic
+    - gocyclo
+    - godot
+    - godox
+    - gosec
+    - govet
+    - ineffassign
+    - intrange
+    - interfacebloat
+    - lll
+    - makezero
+    - mirror
+    - misspell
+    - musttag
+    - nakedret
+    - nestif
+    - nilerr
+    - nilnil
+    - noctx
+    - nolintlint
+    - perfsprint
+    - prealloc
+    - revive
+    - staticcheck
+    - tagalign
+    - thelper
+    - unconvert
+    - unparam
+    - unused
+    - usestdlibvars
+    - varnamelen
+  settings:
+    depguard:
+      rules:
+        main:
+          files:
+            - "**/*.go"
+          allow:
+            - $gostd
+            - github.com/servusdei2018/parasail
+            - github.com/kbinani/screenshot
+            - github.com/aiwaki/makc
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+    govet:
+      enable:
+        - shadow
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - performance
+        - style
+      disabled-checks:
+        - hugeParam
+        - rangeValCopy
+    gocognit:
+      min-complexity: 20
+    gocyclo:
+      min-complexity: 15
+    nestif:
+      min-complexity: 5
+    lll:
+      line-length: 140
+      tab-width: 1
+    godot:
+      scope: declarations
+    exhaustive:
+      default-signifies-exhaustive: false
+    revive:
+      rules:
+        - name: blank-imports
+        - name: error-return
+        - name: error-strings
+        - name: error-naming
+        - name: exported
+        - name: if-return
+        - name: increment-decrement
+        - name: var-naming
+        - name: var-declaration
+        - name: unreachable-code
+        - name: argument-limit
+          arguments: [5]
+        - name: function-result-limit
+          arguments: [3]
+        - name: cognitive-complexity
+          arguments: [20]
+    staticcheck:
+      checks:
+        - all
+        - -ST1000
+        - -ST1003
+    varnamelen:
+      min-name-length: 2
+      ignore-names:
+        - ctx
+        - err
+      ignore-decls:
+        - _(Receiver|Parameter) \w+$
+        - ^func \(.*\) \w+(_test)?\([^)]*t \*testing\.T\)
+        - ^func Test\w+\(t \*testing\.T\)
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - err113
+          - gosec
+          - goconst
+          - varnamelen
+          - thelper
+          - exhaustive
+          - gocognit
+          - gocyclo
+          - nilnil
+          - revive
+      - path: _test\.go
+        text: "context with deadline|"
+        linters:
+          - noctx
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

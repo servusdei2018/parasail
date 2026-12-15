@@ -1,6 +1,7 @@
-.PHONY: build test race vet cross-check
+.PHONY: build test race vet cross-check format lint
 
 GO ?= go
+GOLANGCI_LINT ?= golangci-lint
 BIN_DIR ?= bin
 
 HOST_OS := $(shell uname -s)
@@ -22,6 +23,13 @@ race:
 
 vet:
 	CGO_ENABLED=$(HOST_CGO) $(GO) vet ./...
+
+format:
+	find . -name '*.go' -not -path './.git/*' -exec gofmt -w -s {} +
+
+lint:
+	CGO_ENABLED=$(HOST_CGO) $(GO) vet ./...
+	$(GOLANGCI_LINT) run ./...
 
 # darwin needs CGO for screenshot's CoreGraphics capture, so the darwin
 # target must be built on a macOS host with a C compiler; the windows and
